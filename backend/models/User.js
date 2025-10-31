@@ -2,9 +2,21 @@ const mongoose = require('mongoose');
 
 const userSchema = new mongoose.Schema(
   {
-    name: { type: String, trim: true, minlength: 2, maxlength: 100, required: true },
-    email: { type: String, required: true, unique: true, lowercase: true, index: true },
-    passwordHash: { type: String, required: true },
+    name: {
+      type: String,
+      required: true,
+      trim: true,
+    },
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+    },
+    passwordHash: {
+      type: String,
+      required: true,
+    },
   },
   { timestamps: true }
 );
@@ -14,8 +26,6 @@ userSchema.methods.toSafeJSON = function () {
     id: this._id.toString(),
     name: this.name,
     email: this.email,
-    createdAt: this.createdAt,
-    updatedAt: this.updatedAt,
   };
 };
 

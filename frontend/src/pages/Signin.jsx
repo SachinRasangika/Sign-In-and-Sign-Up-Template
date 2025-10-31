@@ -1,43 +1,107 @@
-import React, { useState } from 'react'
-import { api, setToken } from '../services/api.js'
-import { Link, useNavigate } from 'react-router-dom'
+import React, { useState } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
+import { loginUser } from '../services/api';
 
-export default function Signin() {
-  const nav = useNavigate()
-  const [form, setForm] = useState({ email: '', password: '' })
-  const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState('')
-  const [msg, setMsg] = useState('')
+export default function SigninPage() {
+  const [formData, setFormData] = useState({
+    email: '',
+    password: '',
+  });
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
-  async function onSubmit(e) {
-    e.preventDefault()
-    setErr(''); setMsg('')
-    setLoading(true)
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({
+      ...prev,
+      [name]: value,
+    }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError('');
+
+    if (!formData.email || !formData.password) {
+      setError('Email and password are required');
+      return;
+    }
+
+    setLoading(true);
     try {
-      const data = await api('/api/auth/login', { method: 'POST', body: { email: form.email.trim(), password: form.password } })
-      setToken(data.token)
-      setMsg('Signed in! Redirecting...')
-      setTimeout(() => nav('/profile'), 500)
-    } catch (e) { setErr(e.message) } finally { setLoading(false) }
-  }
+      const result = await loginUser({
+        email: formData.email,
+        password: formData.password,
+      });
+
+      localStorage.setItem('token', result.token);
+      localStorage.setItem('user', JSON.stringify(result.user));
+      navigate('/');
+    } catch (err) {
+      setError(err.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
-    <form className="form-card" onSubmit={onSubmit}>
-      <h2 className="form-title">Welcome back</h2>
-      <div className="form-row">
-        <label className="label">Email</label>
-        <input className="input" type="email" value={form.email} onChange={e=>setForm(v=>({...v, email:e.target.value}))} required />
-      </div>
-      <div className="form-row">
-        <label className="label">Password</label>
-        <input className="input" type="password" value={form.password} onChange={e=>setForm(v=>({...v, password:e.target.value}))} required />
-      </div>
-      {msg && <div className="notice">{msg}</div>}
-      {err && <div className="error">{err}</div>}
-      <div className="actions">
-        <button className="button-primary" disabled={loading}>{loading ? 'Signing in…' : 'Sign in'}</button>
-        <Link className="button-link" to="/signup">Create account</Link>
-      </div>
-    </form>
-  )
+    <div style={{ maxWidth: '400px', margin: '50px auto', padding: '20px' }}>
+      <h2>Sign In</h2>
+      
+      {error && (
+        <div style={{ color: 'red', marginBottom: '10px', padding: '10px', border: '1px solid red' }}>
+          {error}
+        </div>
+      )}
+
+      <form onSubmit={handleSubmit}>
+        <div style={{ marginBottom: '15px' }}>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            value={formData.email}
+            onChange={handleChange}
+            required
+            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
+          />
+        </div>
+
+        <div style={{ marginBottom: '15px' }}>
+          <label htmlFor="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            value={formData.password}
+            onChange={handleChange}
+            required
+            style={{ width: '100%', padding: '8px', marginTop: '5px' }}
+          />
+        </div>
+
+        <button
+          type="submit"
+          disabled={loading}
+          style={{
+            width: '100%',
+            padding: '10px',
+            backgroundColor: '#007bff',
+            color: 'white',
+            border: 'none',
+            cursor: loading ? 'not-allowed' : 'pointer',
+            opacity: loading ? 0.6 : 1,
+          }}
+        >
+          {loading ? 'Signing in...' : 'Sign In'}
+        </button>
+      </form>
+
+      <p style={{ marginTop: '20px', textAlign: 'center' }}>
+        Don't have an account? <Link to="/signup">Sign Up</Link>
+      </p>
+    </div>
+  );
 }
